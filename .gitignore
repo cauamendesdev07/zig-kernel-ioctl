@@ -1,0 +1,14 @@
+# Artefatos de build (somente código-fonte é versionado)
+/build/
+.zig-cache/
+zig-out/
+*.o
+*.ko
+*.ll
+*.mod
+*.mod.c
+.*.cmd
+.tmp_versions/
+Module.symvers
+modules.order
+.module-common.o
