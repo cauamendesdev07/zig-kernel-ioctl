@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# zigcalc.ko = camada C (zigcalc_glue.o) + lógica em Zig (zigcalc_zig.o).
+#
+# O objeto Zig não pode se chamar zigcalc.o: esse é o nome do objeto composto
+# que o Kbuild gera para o módulo.
+
+obj-m := zigcalc.o
+zigcalc-y := zigcalc_glue.o zigcalc_zig.o
+
+ZIG ?= zig
+ZIG_CACHE := $(obj)/.zig-cache
+
+# Sem sistema operacional, sem libc e com as mesmas restrições que o kernel
+# impõe ao código C (arch/x86/Makefile):
+#   -mcmodel=kernel, -fno-PIC   código nos 2 GiB superiores do endereçamento
+#   -mno-red-zone               interrupções usam a mesma pilha
+#   -mcpu ... +soft_float       sem registradores de ponto flutuante/vetoriais
+#   -fno-stack-protector        o canário do Zig segue a convenção de usuário
+#   -fno-compiler-rt            nenhuma biblioteca de apoio do compilador
+zigflags := -target x86_64-freestanding-none \
+	-mcpu baseline-x87-mmx-sse-sse2-fxsr+soft_float \
+	-O ReleaseSmall -mcmodel=kernel -fno-PIC -mno-red-zone \
+	-fno-stack-protector -fno-stack-check -fno-unwind-tables \
+	-fomit-frame-pointer -fsingle-threaded -fstrip -fno-compiler-rt
+
+# O Zig não tem equivalente a -mfunction-return=thunk-extern, a
+# -fpatchable-function-entry nem a -fno-jump-tables, usados pelo kernel conforme
+# a configuração. Os atributos correspondentes são acrescentados à representação
+# intermediária do LLVM antes de gerar o objeto; sem eles o objtool acusa "naked
+# return" e "indirect jump".
+zigattrs-y := "no-jump-tables"="true"
+zigattrs-$(CONFIG_MITIGATION_RETHUNK) += fn_ret_thunk_extern
+zigattrs-$(CONFIG_CALL_PADDING) += "patchable-function-prefix"="$(CONFIG_FUNCTION_PADDING_BYTES)"
+
+quiet_cmd_zig_ll = ZIG [M]  $@
+      cmd_zig_ll = $(ZIG) build-obj $(zigflags) --cache-dir $(ZIG_CACHE) \
+	--global-cache-dir $(ZIG_CACHE) -fno-emit-bin -femit-llvm-ir=$@ $<
+
+quiet_cmd_zig_o = ZIGCC [M] $@
+      cmd_zig_o = sed -e 's/^\(attributes .*\)"target-cpu"=/\1$(zigattrs-y) "target-cpu"=/' \
+	-e '/^define /s/ align 1 {/ align $(CONFIG_FUNCTION_ALIGNMENT) {/' $< > $(@:.o=.k.ll); \
+	ZIG_LOCAL_CACHE_DIR=$(ZIG_CACHE) ZIG_GLOBAL_CACHE_DIR=$(ZIG_CACHE) \
+	$(ZIG) cc -target x86_64-freestanding-none -mcpu=baseline-x87-mmx-sse-sse2-fxsr+soft_float \
+	-Os -mcmodel=kernel -fno-PIC -mno-red-zone -fno-asynchronous-unwind-tables \
+	-fno-stack-protector -fno-addrsig -Wno-override-module -c $(@:.o=.k.ll) -o $@
+
+$(obj)/zigcalc_zig.ll: $(src)/zigcalc.zig $(src)/zigcalc_abi.zig FORCE
+	$(call if_changed,zig_ll)
+
+$(obj)/zigcalc_zig.o: $(obj)/zigcalc_zig.ll FORCE
+	$(call if_changed,zig_o)
+
+targets += zigcalc_zig.ll zigcalc_zig.o
+clean-files := zigcalc_zig.ll zigcalc_zig.k.ll .zig-cache
