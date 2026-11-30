@@ -1,0 +1,45 @@
+== Preparação
+== Carregamento
+PASSOU  carregamento do módulo
+PASSOU  consulta com lsmod
+filename:       /home/cauamendes/Projects/zig-kernel-ioctl/zig-kernel-ioctl/build/zigcalc.ko
+version:        1.0
+description:    Calculadora em Zig acessada por ioctl(2)
+author:         Gabriel Frasão
+license:        GPL
+srcversion:     82F2F571316261976783F28
+depends:        
+name:           zigcalc
+retpoline:      Y
+vermagic:       6.18.65-0-virt SMP preempt mod_unload modversions 
+crw-rw-rw-    1 root     root       10, 260 Nov 29 22:50 /dev/zigcalc
+PASSOU  /dev/zigcalc disponível
+== Operações
+PASSOU  soma
+PASSOU  subtração
+PASSOU  multiplicação
+PASSOU  divisão
+== Erros
+PASSOU  divisão por zero
+PASSOU  comando desconhecido
+PASSOU  transbordamento (soma)
+PASSOU  transbordamento (sub)
+PASSOU  transbordamento (mult)
+PASSOU  transbordamento (div)
+== Execução simultânea (100 clientes)
+PASSOU  execução simultânea de clientes
+== Descarregamento
+PASSOU  descarregamento do módulo
+== Mensagens do kernel
+[ 1679.138267] zigcalc-test: inicio
+[ 1679.145049] zigcalc: carregado; /dev/zigcalc em 10:260
+[ 1680.719263] zigcalc: pid 3043: comando 0xc00c5a04 recusado (erro -33)
+[ 1680.720606] zigcalc: pid 3044: comando 0xc00c5a05 recusado (erro -25)
+[ 1680.721797] zigcalc: pid 3045: comando 0xc00c5a01 recusado (erro -34)
+[ 1680.723184] zigcalc: pid 3046: comando 0xc00c5a02 recusado (erro -34)
+[ 1680.724703] zigcalc: pid 3047: comando 0xc00c5a03 recusado (erro -34)
+[ 1680.726072] zigcalc: pid 3048: comando 0xc00c5a04 recusado (erro -34)
+[ 1680.769491] zigcalc: descarregado
+PASSOU  dmesg sem falhas
+
+Total: 16 passaram, 0 falharam
